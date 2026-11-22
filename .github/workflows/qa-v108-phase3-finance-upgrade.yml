@@ -31,7 +31,7 @@ jobs:
           echo "EXPECTED_NEW_SHA=${payload[0]}" >> "$GITHUB_ENV"
           echo "SIGNED_ARCHIVE_URL=${payload[1]}" >> "$GITHUB_ENV"
 
-      - name: Download exact original public Build 7 and signed candidate Build 8
+      - name: Download pinned public Build 8 and signed Build 9 candidate
         shell: bash
         run: |
           set -euo pipefail
@@ -106,5 +106,5 @@ jobs:
         if: success()
         shell: bash
         run: |
-          echo "PASS: published signed v1.0.7 / Build 7 upgraded in-place to signed v1.0.8 / Build 8 with financial Room records, split allocations and budget limits retained, same package, signer and schema." >> "$GITHUB_STEP_SUMMARY"
+          echo "PASS: published signed v1.0.7 / Build 8 upgraded in-place to signed v1.0.8 / Build 9 with financial Room records, split allocations and budget limits retained, same package, signer and schema." >> "$GITHUB_STEP_SUMMARY"
           echo "Signed candidate SHA256: $EXPECTED_NEW_SHA" >> "$GITHUB_STEP_SUMMARY"
