@@ -1,0 +1,30 @@
+name: Masarefy - Public hosted Android QA availability (no app)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hosted-android-qa-readiness.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hosted:
+    name: Confirm public GitHub-hosted Linux starts without private source
+    if: github.repository == 'Eslam-Salah/Masarefy-Updates'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Check isolated runner capabilities, no APK or code download
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -s
+          if [ -e /dev/kvm ]; then
+            echo 'KVM_PRESENT=true' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'KVM_PRESENT=false' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo 'Public GitHub-hosted Linux started; no Android emulator or project binaries were run.' >> "$GITHUB_STEP_SUMMARY"
