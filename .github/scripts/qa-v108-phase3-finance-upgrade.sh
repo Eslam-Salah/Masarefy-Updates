@@ -113,6 +113,28 @@ sleep 15
 adb shell pidof com.masarefy.app | grep -qE '[0-9]+'
 adb exec-out screencap -p > "$QA/after-upgrade.png"
 test -s "$QA/after-upgrade.png"
+
+# Visual evidence: make font larger and switch to dark theme on disposable emulator.
+# These are emulator-only display preferences and contain no financial user data.
+adb shell am force-stop com.masarefy.app
+adb shell settings put system font_scale 1.5
+adb shell cmd uimode night yes
+adb shell am start -n com.masarefy.app/.MainActivity
+sleep 10
+adb shell pidof com.masarefy.app | grep -qE '[0-9]+'
+adb exec-out screencap -p > "$QA/after-upgrade-large-dark.png"
+test -s "$QA/after-upgrade-large-dark.png"
+
+# A compact virtual display with the same large text catches overflow/clipping.
+adb shell wm size 720x1280
+adb shell wm density 320
+adb shell am force-stop com.masarefy.app
+adb shell am start -n com.masarefy.app/.MainActivity
+sleep 10
+adb shell pidof com.masarefy.app | grep -qE '[0-9]+'
+adb exec-out screencap -p > "$QA/after-upgrade-compact-large-dark.png"
+test -s "$QA/after-upgrade-compact-large-dark.png"
+
 adb shell am force-stop com.masarefy.app
 pull_room "$QA/post-upgrade"
 verify_room "$QA/post-upgrade"
