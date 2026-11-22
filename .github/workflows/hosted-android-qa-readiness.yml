@@ -1,4 +1,4 @@
-name: Masarefy - Public hosted Android QA availability (no app)
+name: Masarefy - Public hosted Android 14 baseline smoke (no private code)
 
 on:
   push:
@@ -11,20 +11,58 @@ permissions:
   contents: read
 
 jobs:
-  hosted:
-    name: Confirm public GitHub-hosted Linux starts without private source
+  smoke:
+    name: Boot isolated Android 14 and launch only public v1.0.7
     if: github.repository == 'Eslam-Salah/Masarefy-Updates'
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 45
     steps:
-      - name: Check isolated runner capabilities, no APK or code download
+      - name: Configure Java 17 for Android tools
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify GitHub-hosted KVM and fetch exact public baseline
         shell: bash
         run: |
           set -euo pipefail
-          uname -s
-          if [ -e /dev/kvm ]; then
-            echo 'KVM_PRESENT=true' >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo 'KVM_PRESENT=false' >> "$GITHUB_STEP_SUMMARY"
-          fi
-          echo 'Public GitHub-hosted Linux started; no Android emulator or project binaries were run.' >> "$GITHUB_STEP_SUMMARY"
+          test -e /dev/kvm || { echo 'No KVM; emulator cannot be hardware accelerated' >&2; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          mkdir -p "$RUNNER_TEMP/masarefy-public-smoke"
+          curl --fail --location --silent --show-error --retry 3 --max-time 180 \
+            'https://github.com/Eslam-Salah/Masarefy-Updates/releases/download/v1.0.7/Masarefy-v1.0.7.apk' \
+            -o "$RUNNER_TEMP/masarefy-public-smoke/Masarefy-v1.0.7.apk"
+          echo "0dd3e972f594cc776641d2fbd2c7b5a07ab7bf080cb50517a25c6d0ab8866db3  $RUNNER_TEMP/masarefy-public-smoke/Masarefy-v1.0.7.apk" | sha256sum --check
+
+      - name: Boot Android 14 emulator and launch public APK (no user data)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -euo pipefail
+            adb wait-for-device
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r\n ')" = 1
+            adb install --no-streaming "$RUNNER_TEMP/masarefy-public-smoke/Masarefy-v1.0.7.apk"
+            adb shell am start -n com.masarefy.app/.MainActivity
+            sleep 12
+            adb shell pidof com.masarefy.app | grep -Eq '[0-9]+'
+            adb exec-out screencap -p > "$RUNNER_TEMP/masarefy-public-smoke/booted.png"
+            test -s "$RUNNER_TEMP/masarefy-public-smoke/booted.png"
+            echo 'PASS: public signed v1.0.7 APK launches on disposable Android 14 without private code or personal data.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload disposable emulator startup screenshot only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-v107-android14-smoke
+          path: ${{ runner.temp }}/masarefy-public-smoke/booted.png
+          if-no-files-found: warn
+          retention-days: 3
