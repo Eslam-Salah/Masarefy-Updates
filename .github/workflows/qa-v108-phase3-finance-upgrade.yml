@@ -97,7 +97,7 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-boot-timeout: 1200
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu software -no-snapshot -noaudio -no-boot-anim
           script: bash .github/scripts/qa-v108-phase3-finance-upgrade.sh
 
       - name: Upload NON-SENSITIVE test evidence only
